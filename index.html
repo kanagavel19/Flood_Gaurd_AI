@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1b1b1d">
+  <meta name="description" content="FloodGuard AI live flood monitoring and early warning dashboard.">
+  <title>FloodGuard AI | Flood Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite">
+    <div class="loading-card">
+      <img class="loading-image" src="assets/tide-flood.jpg" alt="A flooded street during a thunderstorm">
+      <div class="loading-copy">
+        <div class="eyebrow">FLOODGUARD AI · LIVE MONITORING</div>
+        <h2>Reading local conditions</h2>
+        <p>Loading rainfall forecasts and river indicators…</p>
+        <div class="loading-spinner" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">🌊</span><span>FloodGuard <b>AI</b></span></a>
+      <div class="side-label">MONITORING</div>
+      <a class="nav active" href="#overview">▦ <span>Overview</span></a>
+      <a class="nav" href="#forecast">◷ <span>Rainfall forecast</span></a>
+      <a class="nav" href="#alerts">⚑ <span>Alert center</span></a>
+      <a class="nav" href="#about">ⓘ <span>About & safety</span></a>
+      <a class="nav" href="#relief">⌖ <span>Help & resources</span></a>
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div><span>Live data connection</span>
+        <small>Powered by Open-Meteo</small>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div><div class="eyebrow">INTELLIGENT FLOOD MONITORING</div><h1>Situation overview</h1></div>
+        <div class="top-actions">
+          <span class="live-pill"><i></i> LIVE DATA</span>
+          <button id="thunderToggle" class="icon-btn" type="button" title="Enable thunder sound" aria-label="Enable thunder sound" aria-pressed="false">🔇</button>
+          <button id="refreshBtn" class="icon-btn" title="Refresh data" aria-label="Refresh data">↻</button>
+        </div>
+      </header>
+
+      <section class="location-row">
+        <div class="location-info"><span class="pin">⌖</span><div><strong id="locationName">Chennai, India</strong><small id="coordinates">13.0827° N, 80.2707° E</small></div></div>
+        <form id="searchForm" class="search-box"><span>⌕</span><input id="cityInput" type="text" placeholder="Search city (e.g. Chennai)" aria-label="Search city"><button type="submit">Search</button></form>
+        <button id="locateBtn" class="outline-btn">◎ Use my location</button>
+      </section>
+
+      <div class="notice" id="dataNotice"><span>ⓘ</span><span>Fetching the latest available forecast and river-discharge data…</span></div>
+      <a class="relief-mobile-link" href="#relief">Open help & resource coordination ↓</a>
+
+      <section class="alert-banner" id="riskBanner">
+        <div class="alert-symbol">✓</div><div><div class="banner-kicker">CURRENT RISK ASSESSMENT</div><h2 id="riskTitle">Checking conditions…</h2><p id="riskDescription">Live weather and river data are being loaded.</p></div>
+        <div class="risk-score"><strong id="riskScore">—</strong><small>Risk index / 100</small></div>
+      </section>
+
+      <section class="metrics-grid">
+        <article class="metric-card"><div class="metric-head"><span>Rainfall · next 24h</span><span class="metric-icon blue">☂</span></div><div class="metric-value"><span id="rainTotal">—</span><small> mm</small></div><div class="metric-foot" id="rainStatus">Forecast accumulation</div></article>
+        <article class="metric-card"><div class="metric-head"><span>Current temperature</span><span class="metric-icon orange">☀</span></div><div class="metric-value"><span id="temperature">—</span><small> °C</small></div><div class="metric-foot" id="weatherText">Live conditions</div></article>
+        <article class="metric-card"><div class="metric-head"><span>Humidity</span><span class="metric-icon purple">◌</span></div><div class="metric-value"><span id="humidity">—</span><small> %</small></div><div class="metric-foot">Relative humidity</div></article>
+        <article class="metric-card"><div class="metric-head"><span>River discharge</span><span class="metric-icon teal">≈</span></div><div class="metric-value"><span id="riverFlow">—</span><small> m³/s</small></div><div class="metric-foot" id="riverStatus">Latest model estimate</div></article>
+      </section>
+
+      <section class="content-grid" id="forecast">
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><div class="eyebrow">PRECIPITATION OUTLOOK</div><h3>Hourly rainfall forecast</h3></div><span class="chart-tag">Next 24 hours</span></div>
+          <div class="chart-wrap"><canvas id="rainChart" aria-label="Hourly rainfall forecast chart"></canvas></div>
+          <div class="chart-note">Forecast rainfall in millimetres per hour · Open-Meteo</div>
+        </article>
+        <article class="panel river-panel">
+          <div class="panel-heading"><div><div class="eyebrow">HYDROLOGICAL OUTLOOK</div><h3>River discharge trend</h3></div><span class="chart-tag">Daily</span></div>
+          <div class="river-big"><span id="riverCurrent">—</span><small> m³/s</small></div>
+          <p id="riverDescription">Loading river discharge model data…</p>
+          <div class="river-chart-wrap"><canvas id="riverChart" aria-label="River discharge trend chart"></canvas></div>
+          <div class="chart-note">Modelled river discharge · not a gauge reading</div>
+        </article>
+      </section>
+
+      <section class="panel alerts-panel" id="alerts">
+        <div class="panel-heading"><div><div class="eyebrow">SYSTEM ACTIVITY</div><h3>Alert center</h3></div><span class="chart-tag" id="updatedAt">Updating…</span></div>
+        <div id="alertList" class="alert-list"><div class="empty-alert">Loading monitoring status…</div></div>
+      </section>
+
+      <section class="panel relief-section" id="relief">
+        <div class="panel-heading">
+          <div><div class="eyebrow">COMMUNITY RESPONSE</div><h3>Help, shelters & supplies</h3></div>
+          <span class="chart-tag relief-local-tag" id="reliefBackendStatus">LOCAL DEMO</span>
+        </div>
+        <div class="relief-caution">
+          <strong>Local demo only — not an emergency service.</strong> Changes stay in this browser and are not sent to anyone or shared across devices. The resident/coordinator switch is not protected; do not enter real names, personal details, or emergency locations. Sample hubs and inventory are fictional and unverified. In immediate danger, follow official instructions and contact emergency services (112 in India).
+        </div>
+        <p class="relief-privacy">Demo requests and coordinates are saved only in this browser. Device location is requested only when you choose the location button; map links open OpenStreetMap only when clicked.</p>
+        <div id="reliefFeedback" class="relief-feedback" role="status" aria-live="polite"></div>
+
+        <div id="reliefWorkspace" class="relief-workspace">
+          <div class="relief-session-bar">
+            <span>Current demo view: <strong id="reliefSessionRole">Resident</strong></span>
+            <span id="reliefStorageStatus" class="relief-storage-state">Saved in this browser · not shared</span>
+            <div class="relief-session-actions">
+              <button id="reliefSwitchRole" type="button" class="outline-btn">Switch to coordinator view</button>
+              <button id="reliefResetDemo" type="button" class="outline-btn">Reset demo data</button>
+            </div>
+          </div>
+
+          <div id="userWorkspace" hidden>
+            <div class="relief-grid">
+              <article class="relief-card">
+                <div class="relief-card-heading">
+                  <div><span class="eyebrow">DESTINATIONS</span><h4>Evacuation hubs</h4></div>
+                </div>
+                <p class="relief-muted">Verify opening status, access, and flood safety with local authorities before travelling.</p>
+                <div id="reliefShelterList" class="relief-list"></div>
+              </article>
+
+              <article class="relief-card">
+                <div><span class="eyebrow">REQUEST SUPPORT</span><h4>Ask for help</h4></div>
+                <form id="helpRequestForm" class="relief-form">
+                  <label>What help is needed?
+                    <select name="needType">
+                      <option>Evacuation assistance</option>
+                      <option>Drinking water</option>
+                      <option>Food</option>
+                      <option>Medical supplies</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+                  <label>Urgency
+                    <select name="urgency">
+                      <option value="urgent">Urgent</option>
+                      <option value="standard">Standard</option>
+                    </select>
+                  </label>
+                  <label>Area or approximate location
+                    <input name="area" maxlength="100" required placeholder="Neighbourhood or nearby landmark">
+                  </label>
+                  <div class="relief-coordinate-grid">
+                    <label>Latitude <input id="helpLatitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Optional"></label>
+                    <label>Longitude <input id="helpLongitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Optional"></label>
+                  </div>
+                  <button id="helpUseLocation" type="button" class="outline-btn">◎ Add my device location</button>
+                  <label>Preferred hub
+                    <select id="preferredShelter" name="shelterId"><option value="">No preference</option></select>
+                  </label>
+                  <label class="relief-consent"><input name="locationConsent" type="checkbox" required> I understand this demo request is stored only in this browser and is not sent to responders.</label>
+                  <button type="submit" class="relief-primary">Submit help request</button>
+                </form>
+              </article>
+
+              <article class="relief-card">
+                <div><span class="eyebrow">PICKUP POINTS</span><h4>Available supplies</h4></div>
+                <p class="relief-muted">Check availability with the coordinator before travelling; inventory can change.</p>
+                <div id="reliefUserSupplies" class="relief-list"></div>
+              </article>
+
+              <article class="relief-card">
+                <div><span class="eyebrow">LOCAL DEMO</span><h4>Requests in this browser</h4></div>
+                <div id="reliefUserRequests" class="relief-list"></div>
+              </article>
+            </div>
+          </div>
+
+          <div id="adminWorkspace" hidden>
+            <div class="relief-grid">
+              <article class="relief-card">
+                <div><span class="eyebrow">INVENTORY</span><h4>Add a supply point</h4></div>
+                <form id="supplyForm" class="relief-form">
+                  <label>Supply name
+                    <input name="name" maxlength="60" required placeholder="e.g. Drinking water packs">
+                  </label>
+                  <label>Category
+                    <select name="category">
+                      <option>Water</option><option>Food</option><option>Medical</option><option>Rescue</option><option>Other</option>
+                    </select>
+                  </label>
+                  <label>Quantity (units)
+                    <input name="quantity" type="number" min="1" max="10000" step="1" required value="10">
+                  </label>
+                  <label>Pickup location
+                    <input name="area" maxlength="100" required placeholder="Area or landmark">
+                  </label>
+                  <div class="relief-coordinate-grid">
+                    <label>Latitude <input id="supplyLatitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Verified latitude" required></label>
+                    <label>Longitude <input id="supplyLongitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Verified longitude" required></label>
+                  </div>
+                  <button id="supplyUseLocation" type="button" class="outline-btn">◎ Use device location</button>
+                  <button type="submit" class="relief-primary">Publish supply point</button>
+                </form>
+              </article>
+
+              <article class="relief-card">
+                <div><span class="eyebrow">AVAILABLE ITEMS</span><h4>Supply locations</h4></div>
+                <div id="reliefAdminSupplies" class="relief-list"></div>
+              </article>
+
+              <article class="relief-card relief-card-wide">
+                <div><span class="eyebrow">LOCAL DEMO QUEUE</span><h4>Requests & status updates</h4></div>
+                <p class="relief-muted">Switching to this coordinator view is not secure. Changes are saved only in this browser; no responder is notified, and travel/dispatch remain outside this demo.</p>
+                <div id="reliefAdminRequests" class="relief-list"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel safety-panel" id="about">
+        <div class="safety-icon">⚠</div><div><h3>Important safety notice</h3><p>FloodGuard AI is an educational monitoring prototype. It uses public weather forecasts and modelled river-discharge estimates to calculate an indicative risk score. It is <b>not an official flood-warning service</b>, does not measure local water levels, and must not be used for evacuation decisions. Follow alerts from local authorities, IMD, disaster-management agencies and emergency services.</p></div>
+      </section>
+      <footer>FloodGuard AI · Academic project prototype <span>Data: Open-Meteo APIs · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">API documentation</a></span></footer>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script src="js/relief.js"></script>
+</body>
+</html>
